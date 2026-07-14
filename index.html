@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oxide Invaders: Earth Defense Simulation</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for Sci-Fi typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background-color: #030712;
+    }
+    .heading-font {
+      font-family: 'Orbitron', sans-serif;
+    }
+    /* Custom glow effects */
+    .glow-cyan {
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+    }
+    .glow-magenta {
+      box-shadow: 0 0 15px rgba(236, 72, 153, 0.4);
+    }
+    .glow-green {
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
+    }
+    .neon-border-cyan {
+      border: 2px solid rgba(6, 182, 212, 0.7);
+    }
+    .neon-border-magenta {
+      border: 2px solid rgba(236, 72, 153, 0.7);
+    }
+    /* Simple custom scrollbar for study sheet */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4b5563;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+  </style>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col justify-between overflow-x-hidden select-none">
+
+  <!-- TOP DECK: HUD (Heads-Up Display) / Header -->
+  <header class="border-b border-cyan-500/30 bg-gray-900/80 backdrop-blur-md py-3 px-4 relative z-10 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-cyan-500/10 p-2 rounded-lg border border-cyan-500/30">
+          <svg class="w-8 h-8 text-cyan-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="heading-font text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+            OXIDE INVADERS
+          </h1>
+          <p class="text-xs text-cyan-400/80 tracking-widest uppercase">Earth Defense Chemical Tactical Unit</p>
+        </div>
+      </div>
+      
+      <!-- General Sound/Mute Controller -->
+      <div class="flex items-center gap-4">
+        <button id="soundToggleBtn" onclick="toggleMute()" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-900/40 text-cyan-400 transition-all text-xs">
+          <span id="soundIcon">🔊</span> <span id="soundStatusText" class="font-bold">SOUND ON</span>
+        </button>
+        <button onclick="showInstructions()" class="px-3 py-1.5 rounded-full border border-gray-600 bg-gray-800/40 hover:bg-gray-700/60 text-gray-300 transition-all text-xs">
+          📘 TACTICAL MANUAL
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN AREA: Centered Board -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 flex flex-col lg:flex-row gap-6 items-stretch justify-center relative z-10">
+    
+    <!-- Left Column: Combat Simulator Visualizer (Canvas & HP HUD) -->
+    <div class="flex-1 flex flex-col bg-gray-950/90 border border-cyan-500/20 rounded-2xl overflow-hidden shadow-2xl relative">
+      <!-- HP HUD Panel -->
+      <div class="grid grid-cols-2 bg-gray-900/90 border-b border-gray-800 p-3 text-sm">
+        <!-- Earth Defense HP -->
+        <div class="pr-3 border-r border-gray-800">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-cyan-400 font-bold tracking-wider uppercase flex items-center gap-1">🛡️ EARTH DEFENSE</span>
+            <span id="earthHPText" class="font-mono font-bold text-cyan-300">100/100</span>
+          </div>
+          <div class="w-full bg-gray-950 rounded-full h-3.5 border border-cyan-500/20 overflow-hidden p-0.5">
+            <div id="earthHPBar" class="bg-gradient-to-r from-blue-500 to-cyan-400 h-full rounded-full transition-all duration-300 shadow-sm" style="width: 100%;"></div>
+          </div>
+        </div>
+        <!-- Alien Mothership HP -->
+        <div class="pl-3">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-pink-500 font-bold tracking-wider uppercase flex items-center gap-1">🛸 INVADER MOTHERSHIP</span>
+            <span id="alienHPText" class="font-mono font-bold text-pink-400">100/100</span>
+          </div>
+          <div class="w-full bg-gray-950 rounded-full h-3.5 border border-pink-500/20 overflow-hidden p-0.5">
+            <div id="alienHPBar" class="bg-gradient-to-r from-purple-600 to-pink-500 h-full rounded-full transition-all duration-300 shadow-sm" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combat Canvas Container -->
+      <div id="canvasContainer" class="relative flex-1 min-h-[220px] sm:min-h-[300px] md:min-h-[350px] bg-gradient-to-b from-gray-950 to-slate-900">
+        <canvas id="combatCanvas" class="block w-full h-full"></canvas>
+        
+        <!-- Score and Streaks floating overlay -->
+        <div class="absolute top-4 left-4 bg-gray-950/80 border border-cyan-500/30 px-3 py-1.5 rounded-lg flex gap-4 text-xs tracking-wider">
+          <div>SCORE: <span id="scoreText" class="font-mono text-cyan-300 font-bold">0</span></div>
+          <div>STREAK: <span id="streakText" class="font-mono text-amber-400 font-bold">0</span> 🔥</div>
+        </div>
+        <div id="floatingStatus" class="absolute top-4 right-4 bg-yellow-500/10 border border-yellow-500/30 px-3 py-1.5 rounded-lg text-xs font-mono text-yellow-400 animate-pulse hidden">
+          WARNING: SPEED BOOST ACTIVE!
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Interactive Deck (Gameplay Controls & Game Over) -->
+    <div class="w-full lg:w-[450px] flex flex-col justify-between">
+      
+      <!-- Screen 1: Start Screen & Concept Manual -->
+      <div id="startScreen" class="bg-gray-900/90 border border-cyan-500/30 p-6 rounded-2xl flex flex-col justify-between h-full shadow-2xl relative overflow-hidden">
+        <div class="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-cyan-500/10 rounded-full blur-xl"></div>
+        
+        <div>
+          <h2 class="heading-font text-2xl font-extrabold text-cyan-400 mb-2 flex items-center gap-2">
+            🛰️ GLOBAL DEFENSE BRIEFING
+          </h2>
+          <p class="text-sm text-gray-400 mb-4 leading-relaxed">
+            The alien fleet shield has randomized its atomic matrix, vulnerable only to chemical neutralization! Classify the oncoming oxide projectile types to power our plasma interceptors.
+          </p>
+
+          <!-- Oxide Quick Academy Guide -->
+          <div class="bg-gray-950/80 rounded-xl p-4 border border-gray-800 space-y-3 mb-4 text-xs">
+            <h3 class="font-bold text-cyan-300 uppercase tracking-widest text-[11px] border-b border-gray-800 pb-1 flex items-center gap-1">
+              <span>📘</span> Chemical Classification Core Manual
+            </h3>
+            
+            <div class="space-y-2">
+              <div class="p-2 rounded bg-red-950/20 border-l-2 border-red-500">
+                <strong class="text-red-400">1. ACIDIC OXIDES</strong>
+                <p class="text-gray-400 mt-0.5">Non-metal oxides that react with bases only.</p>
+                <div class="mt-1 font-mono text-gray-400">Examples: CO₂, SO₂, SO₃, NO₂, P₄O₁₀</div>
+              </div>
+
+              <div class="p-2 rounded bg-blue-950/20 border-l-2 border-blue-500">
+                <strong class="text-blue-400">2. BASIC OXIDES</strong>
+                <p class="text-gray-400 mt-0.5">Metal oxides that react with acids only.</p>
+                <div class="mt-1 font-mono text-gray-400">Examples: Na₂O, K₂O, CaO, MgO, CuO, FeO</div>
+              </div>
+
+              <div class="p-2 rounded bg-purple-950/20 border-l-2 border-purple-500">
+                <strong class="text-purple-400">3. AMPHOTERIC OXIDES</strong>
+                <p class="text-gray-400 mt-0.5">Metal oxides that react with both acids and bases.</p>
+                <div class="font-bold text-amber-400/90 mt-1">💡 Memory Key: Zn-Al-Pb (Think of the acronym: ZAP!)</div>
+                <div class="font-mono text-gray-400">Examples: ZnO, Al₂O₃, PbO</div>
+              </div>
+
+              <div class="p-2 rounded bg-green-950/20 border-l-2 border-green-500">
+                <strong class="text-green-400">4. NEUTRAL OXIDES</strong>
+                <p class="text-gray-400 mt-0.5">Non-metal monoxides that do not react with acids or bases.</p>
+                <div class="mt-1 font-mono text-gray-400">Examples: CO, NO, N₂O</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <button onclick="startGame()" class="w-full py-4 rounded-xl font-bold text-lg heading-font text-gray-950 bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-lg glow-cyan transition-all transform active:scale-[0.98] flex items-center justify-center gap-2">
+            <span>🚀</span> INITIALIZE EARTH DEFENSE
+          </button>
+          <p class="text-[10px] text-center text-gray-500 mt-2">
+            Hotkeys available during battle: Press 1, 2, 3, or 4 on your keyboard!
+          </p>
+        </div>
+      </div>
+
+      <!-- Screen 2: Active Combat (Rapid Fire Quiz) -->
+      <div id="battleScreen" class="hidden bg-gray-900/90 border border-cyan-500/30 p-6 rounded-2xl flex-col justify-between h-full shadow-2xl relative">
+        <!-- Question Unit -->
+        <div>
+          <div class="flex justify-between items-center text-xs text-gray-400 mb-2">
+            <span class="tracking-widest uppercase">Target Projectile</span>
+            <span id="questionCounter" class="font-mono text-cyan-400 font-bold">ANALYZING...</span>
+          </div>
+
+          <!-- Formula & Name Card -->
+          <div class="bg-gray-950/90 border border-gray-800 rounded-xl p-5 mb-4 text-center relative overflow-hidden">
+            <div class="absolute inset-0 bg-cyan-500/5 pointer-events-none"></div>
+            <!-- Chemical Formula display -->
+            <h2 id="chemicalFormula" class="heading-font text-4xl sm:text-5xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-white mb-2">
+              CO₂
+            </h2>
+            <!-- Chemical Name -->
+            <p id="chemicalName" class="text-sm font-semibold text-cyan-400 uppercase tracking-widest">
+              Carbon Dioxide
+            </p>
+          </div>
+
+          <!-- Rapid Ticking Timer -->
+          <div class="mb-4">
+            <div class="flex justify-between text-xs text-gray-400 mb-1">
+              <span>MATRIX STABILITY DETECTOR</span>
+              <span id="timerText" class="font-mono text-amber-400 font-bold">12.5s</span>
+            </div>
+            <div class="w-full bg-gray-950 rounded-full h-2 border border-gray-800 overflow-hidden">
+              <div id="timerBar" class="bg-gradient-to-r from-amber-500 to-red-500 h-full rounded-full transition-all duration-75" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Option Tap Grid -->
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 gap-3">
+            <button onclick="checkAnswer(0)" class="option-btn group relative flex items-center justify-between px-4 py-3.5 bg-gray-950 hover:bg-red-950/30 border border-gray-800 hover:border-red-500 rounded-xl transition-all text-left transform active:scale-95">
+              <div>
+                <span class="text-[10px] text-gray-500 font-mono group-hover:text-red-400/50 block">HOTKEY [1]</span>
+                <span class="font-bold text-gray-200 tracking-wide text-base">ACIDIC OXIDE</span>
+              </div>
+            </button>
+
+            <button onclick="checkAnswer(1)" class="option-btn group relative flex items-center justify-between px-4 py-3.5 bg-gray-950 hover:bg-blue-950/30 border border-gray-800 hover:border-blue-500 rounded-xl transition-all text-left transform active:scale-95">
+              <div>
+                <span class="text-[10px] text-gray-500 font-mono group-hover:text-blue-400/50 block">HOTKEY [2]</span>
+                <span class="font-bold text-gray-200 tracking-wide text-base">BASIC OXIDE</span>
+              </div>
+            </button>
+
+            <button onclick="checkAnswer(2)" class="option-btn group relative flex items-center justify-between px-4 py-3.5 bg-gray-950 hover:bg-purple-950/30 border border-gray-800 hover:border-purple-500 rounded-xl transition-all text-left transform active:scale-95">
+              <div>
+                <span class="text-[10px] text-gray-500 font-mono group-hover:text-purple-400/50 block">HOTKEY [3]</span>
+                <span class="font-bold text-gray-200 tracking-wide text-base">AMPHOTERIC OXIDE</span>
+              </div>
+            </button>
+
+            <button onclick="checkAnswer(3)" class="option-btn group relative flex items-center justify-between px-4 py-3.5 bg-gray-950 hover:bg-green-950/30 border border-gray-800 hover:border-green-500 rounded-xl transition-all text-left transform active:scale-95">
+              <div>
+                <span class="text-[10px] text-gray-500 font-mono group-hover:text-green-400/50 block">HOTKEY [4]</span>
+                <span class="font-bold text-gray-200 tracking-wide text-base">NEUTRAL OXIDE</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Correct / Incorrect Custom Banner Overlay inside Battle Deck -->
+          <div id="feedbackBanner" class="hidden text-center py-2 rounded-xl text-sm font-bold tracking-widest uppercase transition-all duration-300">
+            SYSTEM CALIBRATION COMPLETED
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 3: Game Over / Outcome -->
+      <div id="gameOverScreen" class="hidden bg-gray-900/90 border border-cyan-500/30 p-6 rounded-2xl flex-col justify-between h-full shadow-2xl relative overflow-hidden">
+        <!-- Title & Status -->
+        <div>
+          <div class="text-center mb-4">
+            <span id="gameOverBadge" class="inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest uppercase bg-green-500 text-gray-950 shadow-md">
+              MISSION STATUS
+            </span>
+            <h2 id="gameOverTitle" class="heading-font text-3xl font-black text-green-400 mt-2 tracking-wide uppercase">
+              VICTORY!
+            </h2>
+            <p id="gameOverDescription" class="text-sm text-gray-400 mt-1 px-4">
+              Earth's atmosphere has been successfully stabilized and protected against chemical breakdown.
+            </p>
+          </div>
+
+          <!-- Score Card and Streaks -->
+          <div class="grid grid-cols-2 gap-3 mb-4 text-center">
+            <div class="bg-gray-950/80 p-3 rounded-xl border border-gray-800">
+              <span class="text-xs text-gray-400 block tracking-wider uppercase">FINAL SCORE</span>
+              <span id="finalScore" class="text-2xl font-black text-cyan-300 font-mono">1,240</span>
+            </div>
+            <div class="bg-gray-950/80 p-3 rounded-xl border border-gray-800">
+              <span class="text-xs text-gray-400 block tracking-wider uppercase">MAX STREAK</span>
+              <span id="maxStreak" class="text-2xl font-black text-amber-400 font-mono">12🔥</span>
+            </div>
+          </div>
+
+          <!-- Educational Review Tool (Wrongly Answered oxides) -->
+          <div class="bg-gray-950/80 rounded-xl p-4 border border-gray-800 flex-1 flex flex-col justify-between max-h-[220px]">
+            <h3 class="font-bold text-amber-300 text-xs uppercase tracking-widest border-b border-gray-800 pb-2 mb-2 flex items-center gap-1.5">
+              ⚠️ Tactical Error Review Deck
+            </h3>
+            
+            <div id="reviewScrollArea" class="space-y-2 overflow-y-auto pr-1 flex-1 text-xs">
+              <!-- Dynamically populated review items -->
+              <p class="text-gray-500 text-center italic py-4">Outstanding! You made no chemical classification errors during this defense deployment.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 space-y-2">
+          <button onclick="restartGame()" class="w-full py-3.5 rounded-xl font-bold text-base heading-font text-gray-950 bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 transition-all transform active:scale-95 flex items-center justify-center gap-2">
+            <span>🔄</span> REDEPLOY SHIELD DECK
+          </button>
+          <button onclick="showMainMenu()" class="w-full py-2 rounded-xl font-bold text-xs text-gray-400 hover:text-white transition-all">
+            RETURN TO ACADEMY
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Educational/Manual Modal Popup -->
+  <div id="manualModal" class="fixed inset-0 z-50 flex items-center justify-center px-4 hidden">
+    <!-- Backdrop overlay -->
+    <div onclick="hideInstructions()" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <!-- Modal Content -->
+    <div class="relative bg-gray-900 border border-cyan-500/40 rounded-2xl p-6 max-w-xl w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col justify-between">
+      <div>
+        <h2 class="heading-font text-2xl font-extrabold text-cyan-400 border-b border-cyan-500/20 pb-2 mb-4 flex items-center gap-2">
+          📖 CHEMICAL DEFENSE INTELLIGENCE
+        </h2>
+        
+        <div class="overflow-y-auto max-h-[50vh] pr-2 space-y-4 text-sm leading-relaxed text-gray-300">
+          <p>
+            To defeat the invader's mothership, you must accurately categorize the physical-chemical behavior of binary oxygen compounds (oxides).
+          </p>
+          
+          <div class="space-y-3">
+            <div class="border border-red-500/30 p-3 rounded-lg bg-red-950/10">
+              <h3 class="text-red-400 font-bold uppercase text-xs tracking-wider">🔬 Acidic Oxides (Neutralizers)</h3>
+              <p class="mt-1 text-xs">Non-metal oxides that react with bases only.</p>
+            </div>
+
+            <div class="border border-blue-500/30 p-3 rounded-lg bg-blue-950/10">
+              <h3 class="text-blue-400 font-bold uppercase text-xs tracking-wider">🧪 Basic Oxides (Neutralizers)</h3>
+              <p class="mt-1 text-xs">Metal oxides that react with acids only.</p>
+            </div>
+
+            <div class="border border-purple-500/30 p-3 rounded-lg bg-purple-950/10">
+              <h3 class="text-purple-400 font-bold uppercase text-xs tracking-wider">⚖️ Amphoteric Oxides (Dual-Reactants)</h3>
+              <p class="mt-1 text-xs">Metal oxides that react with both acids and bases.</p>
+              <p class="text-amber-400 text-xs mt-1">💡 Memory Acronym: <strong>ZAP</strong> (Zinc Oxide - ZnO, Aluminium Oxide - Al₂O₃, Lead Oxide - PbO)</p>
+            </div>
+
+            <div class="border border-green-500/30 p-3 rounded-lg bg-green-950/10">
+              <h3 class="text-green-400 font-bold uppercase text-xs tracking-wider">🍃 Neutral Oxides (Inert Compounds)</h3>
+              <p class="mt-1 text-xs">Non-metal monoxides that do not react with acids or bases.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="mt-6 border-t border-gray-800 pt-4 flex justify-end">
+        <button onclick="hideInstructions()" class="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-gray-950 font-bold rounded-xl text-sm tracking-wider uppercase transition-all">
+          ACKNOWLEDGED
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-cyan-500/10 bg-gray-950 py-3 text-center text-xs text-gray-500 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-2">
+      <p>© Earth Chemical Defense Unit.</p>
+      <div class="flex gap-4">
+        <span>Press Keys <strong class="text-cyan-400">[1, 2, 3, 4]</strong> for Instant Defense Action</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPTING (GAME CORE, ANIMATION, GAMEPLAY) -->
+  <script>
+    const OXIDES_DATABASE = [
+      // ACIDIC
+      { formula: "CO₂", name: "Carbon Dioxide", type: 0, textType: "Acidic" },
+      { formula: "SO₂", name: "Sulfur Dioxide", type: 0, textType: "Acidic" },
+      { formula: "SO₃", name: "Sulfur Trioxide", type: 0, textType: "Acidic" },
+      { formula: "NO₂", name: "Nitrogen Dioxide", type: 0, textType: "Acidic" },
+      { formula: "P₄O₁₀", name: "Phosphorus(V) Oxide", type: 0, textType: "Acidic" },
+      { formula: "SiO₂", name: "Silicon Dioxide", type: 0, textType: "Acidic" },
+      
+      // BASIC
+      { formula: "Na₂O", name: "Sodium Oxide", type: 1, textType: "Basic" },
+      { formula: "K₂O", name: "Potassium Oxide", type: 1, textType: "Basic" },
+      { formula: "CaO", name: "Calcium Oxide", type: 1, textType: "Basic" },
+      { formula: "MgO", name: "Magnesium Oxide", type: 1, textType: "Basic" },
+      { formula: "CuO", name: "Copper(II) Oxide", type: 1, textType: "Basic" },
+      { formula: "FeO", name: "Iron(II) Oxide", type: 1, textType: "Basic" },
+      { formula: "BaO", name: "Barium Oxide", type: 1, textType: "Basic" },
+      { formula: "Li₂O", name: "Lithium Oxide", type: 1, textType: "Basic" },
+
+      // AMPHOTERIC
+      { formula: "ZnO", name: "Zinc Oxide", type: 2, textType: "Amphoteric" },
+      { formula: "Al₂O₃", name: "Aluminium Oxide", type: 2, textType: "Amphoteric" },
+      { formula: "PbO", name: "Lead(II) Oxide", type: 2, textType: "Amphoteric" },
+
+      // NEUTRAL
+      { formula: "CO", name: "Carbon Monoxide", type: 3, textType: "Neutral" },
+      { formula: "NO", name: "Nitrogen Monoxide", type: 3, textType: "Neutral" },
+      { formula: "N₂O", name: "Dinitrogen Monoxide", type: 3, textType: "Neutral" },
+      { formula: "H₂O", name: "Water Vapor", type: 3, textType: "Neutral" }
+    ];
+
+    let isMuted = false;
+    let audioCtx = null;
+    let sequencerInterval = null;
+    let bgmStep = 0;
+    let masterVolumeNode = null;
+
+    // Outer space battle music scales (D minor pentatonic/aeolian for a cool driving cyber-vibe)
+    const BASS_SEQUENCE = [146.83, 146.83, 164.81, 164.81, 174.61, 174.61, 196.00, 220.00]; // D3, D3, E3, E3, F3, F3, G3, A3 in Hz
+    const LEAD_SEQUENCE = [293.66, 0, 349.23, 0, 392.00, 440.00, 0, 587.33]; // D4, -, F4, -, G4, A4, -, D5 in Hz
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterVolumeNode = audioCtx.createGain();
+        masterVolumeNode.connect(audioCtx.destination);
+        // Master volume tuned louder
+        masterVolumeNode.gain.setValueAtTime(isMuted ? 0 : 1.2, audioCtx.currentTime);
+      }
+    }
+
+    function startBattleMusic() {
+      initAudio();
+      if (sequencerInterval) return;
+
+      bgmStep = 0;
+      
+      // Schedule tick events every 194ms for 155 BPM (8th notes)
+      sequencerInterval = setInterval(() => {
+        if (isMuted) return;
+        
+        const now = audioCtx.currentTime;
+
+        // 1. Synthesize Driving Bassline
+        const bassOsc = audioCtx.createOscillator();
+        const bassGain = audioCtx.createGain();
+        bassOsc.connect(bassGain);
+        bassGain.connect(masterVolumeNode);
+
+        bassOsc.type = 'sawtooth';
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(450, now);
+        bassOsc.disconnect(bassGain);
+        bassOsc.connect(filter);
+        filter.connect(bassGain);
+
+        bassOsc.frequency.setValueAtTime(BASS_SEQUENCE[bgmStep % BASS_SEQUENCE.length], now);
+        // Amplified bass presence for heavier hyped drive (upgraded to 0.08)
+        bassGain.gain.setValueAtTime(0.08, now);
+        bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        bassOsc.start(now);
+        bassOsc.stop(now + 0.15);
+
+        // 2. Synthesize heavy retro arcade techno drum kick on beats 0, 4
+        if (bgmStep % 4 === 0) {
+          const kickOsc = audioCtx.createOscillator();
+          const kickGain = audioCtx.createGain();
+          kickOsc.connect(kickGain);
+          kickGain.connect(masterVolumeNode);
+          kickOsc.type = 'sine';
+          kickOsc.frequency.setValueAtTime(140, now);
+          kickOsc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+          kickGain.gain.setValueAtTime(0.24, now);
+          kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          kickOsc.start(now);
+          kickOsc.stop(now + 0.12);
+        }
+
+        // 3. Synthesize melodic arpeggio lead (urgent bright square/saw waveforms)
+        if (bgmStep % 2 === 0) {
+          const leadFreq = LEAD_SEQUENCE[bgmStep % LEAD_SEQUENCE.length];
+          if (leadFreq > 0) {
+            const leadOsc = audioCtx.createOscillator();
+            const leadGain = audioCtx.createGain();
+            leadOsc.connect(leadGain);
+            leadGain.connect(masterVolumeNode);
+
+            leadOsc.type = 'sawtooth';
+            const leadFilter = audioCtx.createBiquadFilter();
+            leadFilter.type = 'bandpass';
+            leadFilter.frequency.setValueAtTime(1100, now);
+            leadOsc.disconnect(leadGain);
+            leadOsc.connect(leadFilter);
+            leadFilter.connect(leadGain);
+
+            leadOsc.frequency.setValueAtTime(leadFreq, now);
+
+            // Amplified melody gain stage (raised to 0.035 for clear definition)
+            leadGain.gain.setValueAtTime(0.035, now);
+            leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+            leadOsc.start(now);
+            leadOsc.stop(now + 0.26);
+          }
+        }
+
+        bgmStep++;
+      }, 194);
+    }
+
+    function stopBattleMusic() {
+      if (sequencerInterval) {
+        clearInterval(sequencerInterval);
+        sequencerInterval = null;
+      }
+    }
+
+    function playSynthSound(type) {
+      if (isMuted) return;
+      initAudio();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(masterVolumeNode);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'laser') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.15);
+        gain.gain.setValueAtTime(0.18, now); // 50% Louder
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'hit') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.linearRampToValueAtTime(40, now + 0.3);
+        gain.gain.setValueAtTime(0.35, now); // 50% Louder
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'streak') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now); // 50% Louder
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (type === 'victory') {
+        const notes = [261.63, 329.63, 392.00, 523.25];
+        notes.forEach((freq, idx) => {
+          const oscNode = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+          oscNode.connect(gainNode);
+          gainNode.connect(masterVolumeNode);
+          oscNode.type = 'sine';
+          oscNode.frequency.setValueAtTime(freq, now + idx * 0.1);
+          gainNode.gain.setValueAtTime(0.12, now + idx * 0.1); // Louder
+          gainNode.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+          oscNode.start(now + idx * 0.1);
+          oscNode.stop(now + 1.2);
+        });
+      } else if (type === 'defeat') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(80, now + 0.8);
+        gain.gain.setValueAtTime(0.22, now); // Louder
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+        osc.start(now);
+        osc.stop(now + 0.8);
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const btnText = document.getElementById("soundStatusText");
+      const icon = document.getElementById("soundIcon");
+      
+      if (isMuted) {
+        btnText.innerText = "SOUND OFF";
+        icon.innerText = "🔇";
+        if (masterVolumeNode) {
+          masterVolumeNode.gain.setValueAtTime(0, audioCtx.currentTime);
+        }
+      } else {
+        btnText.innerText = "SOUND ON";
+        icon.innerText = "🔊";
+        initAudio();
+        if (masterVolumeNode) {
+          masterVolumeNode.gain.setValueAtTime(1.2, audioCtx.currentTime);
+        }
+        startBattleMusic();
+      }
+    }
+
+    function unlockAudio() {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      startBattleMusic();
+      // Remove generic listener once audio is successfully running
+      document.removeEventListener('click', unlockAudio);
+      document.removeEventListener('keydown', unlockAudio);
+      document.removeEventListener('touchstart', unlockAudio);
+    }
+    document.addEventListener('click', unlockAudio);
+    document.addEventListener('keydown', unlockAudio);
+    document.addEventListener('touchstart', unlockAudio);
+
+    let score = 0;
+    let streak = 0;
+    let maxStreakVal = 0;
+    let earthHP = 100;
+    let alienHP = 100;
+    let currentQuestionIdx = 0;
+    let questionPool = [];
+    let state = "start"; // start, battle, gameover
+    let roundNumber = 0;
+    
+    // Matrix stability timers boosted by 25%
+    let timerDuration = 10000; // Increased from 8000
+    let timeRemaining = 10000; // Increased from 8000
+    let lastTime = 0;
+    let countdownInterval = null;
+
+    let missedQuestions = [];
+
+    const canvas = document.getElementById("combatCanvas");
+    const ctx = canvas.getContext("2d");
+    const container = document.getElementById("canvasContainer");
+
+    let lasers = [];
+    let particles = [];
+    let mothershipShieldPulse = 0;
+    let earthShieldPulse = 0;
+    let battleFlashEffect = 0;
+
+    function resizeCanvas() {
+      const scale = window.devicePixelRatio || 1;
+      const rect = container.getBoundingClientRect();
+      canvas.width = rect.width * scale;
+      canvas.height = rect.height * scale;
+      ctx.scale(scale, scale);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    class Laser {
+      constructor(sx, sy, tx, ty, color, width) {
+        this.sx = sx;
+        this.sy = sy;
+        this.tx = tx;
+        this.ty = ty;
+        this.color = color;
+        this.width = width;
+        this.life = 1.0;
+        this.speed = 0.08;
+      }
+      update() {
+        this.life -= this.speed;
+      }
+      draw(c) {
+        c.save();
+        c.strokeStyle = this.color;
+        c.lineWidth = this.width * this.life;
+        c.globalAlpha = this.life;
+        c.shadowBlur = 15;
+        c.shadowColor = this.color;
+        c.beginPath();
+        c.moveTo(this.sx, this.sy);
+        c.lineTo(this.tx, this.ty);
+        c.stroke();
+        c.restore();
+      }
+    }
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 6;
+        this.vy = (Math.random() - 0.5) * 6;
+        this.size = Math.random() * 4 + 2;
+        this.color = color;
+        this.alpha = 1.0;
+        this.decay = Math.random() * 0.02 + 0.015;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+      draw(c) {
+        c.save();
+        c.fillStyle = this.color;
+        c.globalAlpha = this.alpha;
+        c.beginPath();
+        c.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+    }
+
+    function animationLoop() {
+      if (!canvas) return;
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      
+      ctx.clearRect(0, 0, w, h);
+      
+      ctx.save();
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.05)";
+      ctx.lineWidth = 1;
+      const step = 40;
+      for (let x = 0; x < w; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (battleFlashEffect > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(236, 72, 153, ${battleFlashEffect * 0.2})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+        battleFlashEffect -= 0.05;
+      }
+
+      ctx.save();
+      const ex = 50;
+      const ey = h / 2;
+      
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.25)";
+      if (earthShieldPulse > 0) {
+        ctx.strokeStyle = `rgba(6, 182, 212, ${earthShieldPulse})`;
+        earthShieldPulse -= 0.02;
+      }
+      ctx.lineWidth = 4;
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = "#06b6d4";
+      ctx.arc(ex, ey, 70, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#0891b2";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, ey - 50);
+      ctx.lineTo(35, ey - 40);
+      ctx.lineTo(45, ey - 15);
+      ctx.lineTo(45, ey + 15);
+      ctx.lineTo(35, ey + 40);
+      ctx.lineTo(0, ey + 50);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#06b6d4";
+      ctx.beginPath();
+      ctx.rect(35, ey - 8, 25, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      const ax = w - 60;
+      const ay = h / 2;
+
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(217, 70, 239, 0.2)";
+      if (mothershipShieldPulse > 0) {
+        ctx.strokeStyle = `rgba(217, 70, 239, ${mothershipShieldPulse})`;
+        mothershipShieldPulse -= 0.02;
+      }
+      ctx.lineWidth = 4;
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = "#d946ef";
+      ctx.arc(ax, ay, 80, Math.PI / 2, -Math.PI / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#311042";
+      ctx.strokeStyle = "#c084fc";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w, ay - 65);
+      ctx.lineTo(ax - 20, ay - 30);
+      ctx.lineTo(ax - 35, ay);
+      ctx.lineTo(ax - 20, ay + 30);
+      ctx.lineTo(w, ay + 65);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ec4899";
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = "#ec4899";
+      ctx.beginPath();
+      ctx.arc(ax - 10, ay, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        lasers[i].update();
+        lasers[i].draw(ctx);
+        if (lasers[i].life <= 0) {
+          lasers.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw(ctx);
+        if (particles[i].alpha <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    function triggerAttack(attacker) {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      if (attacker === 'earth') {
+        const sx = 60;
+        const sy = h / 2;
+        const tx = w - 60;
+        const ty = h / 2;
+
+        lasers.push(new Laser(sx, sy, tx, ty, '#06b6d4', 6));
+        lasers.push(new Laser(sx, sy - 15, tx, ty - 20, '#38bdf8', 2));
+        lasers.push(new Laser(sx, sy + 15, tx, ty + 20, '#38bdf8', 2));
+
+        for (let i = 0; i < 25; i++) {
+          particles.push(new Particle(tx, ty, '#f472b6'));
+        }
+        mothershipShieldPulse = 1.0;
+        playSynthSound('laser');
+      } else {
+        const sx = w - 60;
+        const sy = h / 2;
+        const tx = 60;
+        const ty = h / 2;
+
+        lasers.push(new Laser(sx, sy, tx, ty, '#ec4899', 8));
+        lasers.push(new Laser(sx, sy, tx, ty + 25, '#d946ef', 3));
+        lasers.push(new Laser(sx, sy, tx, ty - 25, '#d946ef', 3));
+
+        for (let i = 0; i < 30; i++) {
+          particles.push(new Particle(tx, ty, '#f59e0b'));
+          particles.push(new Particle(tx, ty, '#ef4444'));
+        }
+        earthShieldPulse = 1.0;
+        battleFlashEffect = 1.0;
+        playSynthSound('hit');
+      }
+    }
+
+    window.onload = function() {
+      resizeCanvas();
+      requestAnimationFrame(animationLoop);
+      // Attempt immediate startup (Standard browsers require user gestures, handled by the screen fallback)
+      startBattleMusic();
+    };
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function startGame() {
+      initAudio();
+      state = "battle";
+      score = 0;
+      streak = 0;
+      maxStreakVal = 0;
+      earthHP = 100;
+      alienHP = 100;
+      roundNumber = 0;
+      missedQuestions = [];
+      
+      // Increased dynamic round timer baseline by 25% (9000 * 1.25)
+      timerDuration = 11250; 
+
+      updateHUD();
+
+      questionPool = [...OXIDES_DATABASE];
+      shuffleArray(questionPool);
+      currentQuestionIdx = 0;
+
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("gameOverScreen").classList.add("hidden");
+      document.getElementById("battleScreen").classList.remove("hidden");
+      document.getElementById("battleScreen").classList.add("flex");
+
+      // Music starts up instantly
+      startBattleMusic();
+
+      setupNextQuestion();
+    }
+
+    function setupNextQuestion() {
+      if (state !== "battle") return;
+
+      if (currentQuestionIdx >= questionPool.length) {
+        shuffleArray(questionPool);
+        currentQuestionIdx = 0;
+      }
+
+      roundNumber++;
+      document.getElementById("questionCounter").innerText = `DEPLOYMENT TARGET: ${roundNumber}`;
+      
+      const q = questionPool[currentQuestionIdx];
+      document.getElementById("chemicalFormula").innerText = q.formula;
+      document.getElementById("chemicalName").innerText = q.name;
+
+      const timerBar = document.getElementById("timerBar");
+      timerBar.style.width = "100%";
+      timerBar.className = "bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full transition-all duration-75";
+
+      // Scaled dynamics by 25%: min threshold is 3.75s (3000 * 1.25), and decrement scale is 375ms (300 * 1.25)
+      const scaledTimer = Math.max(3750, timerDuration - Math.min(15, score) * 375);
+      timeRemaining = scaledTimer;
+      document.getElementById("timerText").innerText = `${(timeRemaining / 1000).toFixed(1)}s`;
+
+      // Warning threshold adjusted from 5.0s to 6.25s (5000 * 1.25)
+      if (scaledTimer <= 6250) {
+        document.getElementById("floatingStatus").classList.remove("hidden");
+      } else {
+        document.getElementById("floatingStatus").classList.add("hidden");
+      }
+
+      if (countdownInterval) clearInterval(countdownInterval);
+      
+      const intervalStep = 50;
+      countdownInterval = setInterval(() => {
+        timeRemaining -= intervalStep;
+        
+        const pct = (timeRemaining / scaledTimer) * 100;
+        timerBar.style.width = `${pct}%`;
+        document.getElementById("timerText").innerText = `${Math.max(0, timeRemaining / 1000).toFixed(1)}s`;
+
+        if (pct < 35) {
+          timerBar.className = "bg-gradient-to-r from-red-500 to-amber-500 h-full rounded-full transition-all duration-75";
+        }
+
+        if (timeRemaining <= 0) {
+          clearInterval(countdownInterval);
+          handleTimeout();
+        }
+      }, intervalStep);
+    }
+
+    function checkAnswer(chosenIndex) {
+      if (state !== "battle") return;
+      clearInterval(countdownInterval);
+
+      const q = questionPool[currentQuestionIdx];
+      
+      if (q.type === chosenIndex) {
+        streak++;
+        if (streak > maxStreakVal) maxStreakVal = streak;
+
+        const timeBonus = Math.floor(timeRemaining / 100);
+        const earnedScore = 100 + timeBonus + (streak * 10);
+        score += earnedScore;
+
+        const damage = 10 + Math.floor(streak / 2);
+        alienHP = Math.max(0, alienHP - damage);
+
+        triggerAttack('earth');
+        showFeedbackBanner(`CORRECT NEUTRALIZATION! DAMAGE TO ALIEN: -${damage}`, true);
+        
+        if (streak >= 3) {
+          playSynthSound('streak');
+        }
+
+      } else {
+        streak = 0;
+        earthHP = Math.max(0, earthHP - 15);
+        triggerAttack('alien');
+        
+        recordMistake(q, chosenIndex);
+        showFeedbackBanner(`INCORRECT MATRIX SHIELD FLUX! EARTH SUFFERS DAMAGE!`, false);
+      }
+
+      updateHUD();
+      currentQuestionIdx++;
+
+      setTimeout(() => {
+        if (earthHP <= 0 || alienHP <= 0) {
+          endGame();
+        } else {
+          setupNextQuestion();
+        }
+      }, 1100);
+    }
+
+    function handleTimeout() {
+      streak = 0;
+      earthHP = Math.max(0, earthHP - 20);
+      triggerAttack('alien');
+
+      const q = questionPool[currentQuestionIdx];
+      recordMistake(q, -1);
+      showFeedbackBanner(`ATMOSPHERIC ENVELOPE MISSED! MASSIVE HIT TO EARTH!`, false);
+
+      updateHUD();
+      currentQuestionIdx++;
+
+      setTimeout(() => {
+        if (earthHP <= 0 || alienHP <= 0) {
+          endGame();
+        } else {
+          setupNextQuestion();
+        }
+      }, 1100);
+    }
+
+    function recordMistake(oxideObj, chosenIdx) {
+      let explanation = "";
+      if (oxideObj.type === 0) {
+        explanation = `Acidic oxides (${oxideObj.formula}) are non-metal oxides that react with bases only.`;
+      } else if (oxideObj.type === 1) {
+        explanation = `Basic oxides (${oxideObj.formula}) are metal oxides that react with acids only.`;
+      } else if (oxideObj.type === 2) {
+        explanation = `Amphoteric oxides (${oxideObj.formula}) are metal oxides that react with both acids and bases. Remember the memory key: **Zn-Al-Pb (ZAP)**.`;
+      } else if (oxideObj.type === 3) {
+        explanation = `Neutral oxides (${oxideObj.formula}) are non-metal monoxides that do not react with acids or bases.`;
+      }
+
+      let chosenText = "None (Timeout)";
+      if (chosenIdx === 0) chosenText = "Acidic";
+      if (chosenIdx === 1) chosenText = "Basic";
+      if (chosenIdx === 2) chosenText = "Amphoteric";
+      if (chosenIdx === 3) chosenText = "Neutral";
+
+      missedQuestions.push({
+        formula: oxideObj.formula,
+        name: oxideObj.name,
+        correct: oxideObj.textType,
+        selected: chosenText,
+        explanation: explanation
+      });
+    }
+
+    // Fixed default value in feedback banner preview
+    function showFeedbackBanner(message, isSuccess) {
+      const banner = document.getElementById("feedbackBanner");
+      banner.innerText = message;
+      banner.classList.remove("hidden");
+      
+      if (isSuccess) {
+        banner.className = "py-3 rounded-xl text-xs sm:text-sm font-bold tracking-widest text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 text-center animate-bounce";
+      } else {
+        banner.className = "py-3 rounded-xl text-xs sm:text-sm font-bold tracking-widest text-rose-400 bg-rose-950/40 border border-rose-500/30 text-center animate-shake";
+      }
+
+      setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 1050);
+    }
+
+    // ----------------------------------------------------
+    // STATS UPDATER & HEADS UP DISPLAY
+    // ----------------------------------------------------
+    function updateHUD() {
+      document.getElementById("earthHPText").innerText = `${earthHP}/100`;
+      document.getElementById("alienHPText").innerText = `${alienHP}/100`;
+      document.getElementById("scoreText").innerText = score;
+      document.getElementById("streakText").innerText = streak;
+
+      document.getElementById("earthHPBar").style.width = `${earthHP}%`;
+      document.getElementById("alienHPBar").style.width = `${alienHP}%`;
+
+      const earthHPBar = document.getElementById("earthHPBar");
+      if (earthHP < 35) {
+        earthHPBar.className = "bg-gradient-to-r from-red-600 to-rose-400 h-full rounded-full transition-all duration-300";
+      } else {
+        earthHPBar.className = "bg-gradient-to-r from-blue-500 to-cyan-400 h-full rounded-full transition-all duration-300";
+      }
+
+      const alienHPBar = document.getElementById("alienHPBar");
+      if (alienHP < 35) {
+        alienHPBar.className = "bg-gradient-to-r from-red-600 to-pink-500 h-full rounded-full transition-all duration-300";
+      } else {
+        alienHPBar.className = "bg-gradient-to-r from-purple-600 to-pink-500 h-full rounded-full transition-all duration-300";
+      }
+    }
+
+    function endGame() {
+      state = "gameover";
+      if (countdownInterval) clearInterval(countdownInterval);
+      
+      stopBattleMusic();
+
+      document.getElementById("battleScreen").classList.add("hidden");
+      document.getElementById("battleScreen").classList.remove("flex");
+      document.getElementById("gameOverScreen").classList.remove("hidden");
+      document.getElementById("gameOverScreen").classList.add("flex");
+
+      const title = document.getElementById("gameOverTitle");
+      const desc = document.getElementById("gameOverDescription");
+      const badge = document.getElementById("gameOverBadge");
+      
+      document.getElementById("finalScore").innerText = score;
+      document.getElementById("maxStreak").innerText = `${maxStreakVal}🔥`;
+
+      if (alienHP <= 0) {
+        title.innerText = "VICTORY!";
+        title.className = "heading-font text-3xl font-black text-emerald-400 mt-2 tracking-wide uppercase";
+        desc.innerText = "Congratulations Commander! The mothership is destroyed and Earth's atmosphere has been successfully stabilized.";
+        badge.innerText = "PLANET DEFENDED";
+        badge.className = "inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest uppercase bg-emerald-400 text-gray-950 shadow-md";
+        playSynthSound('victory');
+      } else {
+        title.innerText = "DEFEAT!";
+        title.className = "heading-font text-3xl font-black text-rose-500 mt-2 tracking-wide uppercase";
+        desc.innerText = "Earth defenses collapsed under the heavy chemical barrage. Re-calibrate and study the oxides checklist to try again!";
+        badge.innerText = "MISSION FAILED";
+        badge.className = "inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest uppercase bg-rose-500 text-gray-950 shadow-md";
+        playSynthSound('defeat');
+      }
+
+      renderReviewDeck();
+    }
+
+    function renderReviewDeck() {
+      const container = document.getElementById("reviewScrollArea");
+      container.innerHTML = "";
+
+      if (missedQuestions.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6">
+            <p class="text-emerald-400 font-bold mb-1">⭐ flawless deployment! ⭐</p>
+            <p class="text-[11px] text-gray-400">You correctly identified every oxide targeting Earth's shields. Excellent science knowledge!</p>
+          </div>
+        `;
+        return;
+      }
+
+      missedQuestions.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "p-2.5 rounded bg-gray-900 border border-gray-800 text-left space-y-1";
+        div.innerHTML = `
+          <div class="flex justify-between font-bold text-gray-200">
+            <span>🧪 ${item.formula} (${item.name})</span>
+            <span class="text-rose-400">Error</span>
+          </div>
+          <div class="grid grid-cols-2 text-[10px] text-gray-400 gap-1 pt-1 border-t border-gray-800/40">
+            <div>Your choice: <strong class="text-rose-300 font-bold">${item.selected}</strong></div>
+            <div class="text-right">Correct: <strong class="text-emerald-400 font-bold">${item.correct}</strong></div>
+          </div>
+          <p class="text-[11px] text-cyan-300/90 italic mt-1 leading-relaxed bg-cyan-950/10 p-1.5 rounded border border-cyan-950">${item.explanation}</p>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function restartGame() {
+      startGame();
+    }
+
+    function showMainMenu() {
+      state = "start";
+      document.getElementById("gameOverScreen").classList.add("hidden");
+      document.getElementById("battleScreen").classList.add("hidden");
+      document.getElementById("battleScreen").classList.remove("flex");
+      document.getElementById("startScreen").classList.remove("hidden");
+      // Keep playing music in main menu on restart
+      startBattleMusic();
+    }
+
+    function showInstructions() {
+      document.getElementById("manualModal").classList.remove("hidden");
+    }
+
+    function hideInstructions() {
+      document.getElementById("manualModal").classList.add("hidden");
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (state !== "battle") return;
+      if (e.key === "1") {
+        checkAnswer(0);
+      } else if (e.key === "2") {
+        checkAnswer(1);
+      } else if (e.key === "3") {
+        checkAnswer(2);
+      } else if (e.key === "4") {
+        checkAnswer(3);
+      }
+    });
+
+  </script>
+</body>
+</html>
